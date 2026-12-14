@@ -1,6 +1,6 @@
 # 上下文与缓存观测
 
-**astrbot\_plugin\_context\_usage** · v1.0.0
+**astrbot_plugin_context_usage** · v1.0.0
 
 实时查看每个会话的**上下文长度**、**整体缓存命中率**和**每一轮的缓存命中率**，
 并带一个可视化面板。
@@ -16,13 +16,13 @@ AstrBot 的上下文压缩、prompt cache、会话隔离都在悄悄影响成本
 
 ## 功能
 
-|维度|看到什么|
-|-|-|
-|单会话|当前上下文 token、窗口占用率、历史峰值、会话级命中率|
-|全局|累计缓存命中率、累计调用 / 轮次 / 会话数、总 token 与输出 token|
-|滚动窗口|最近 20 次调用的命中率，反映「当前这一波」的表现|
-|每一轮|一条用户消息触发的全部模型调用聚合成一轮，单独算命中率|
-|明细|时间、会话、模型、输入 / 缓存 / 输出、命中率、上下文变化|
+| 维度 | 看到什么 |
+| - | - |
+| 单会话 | 当前上下文 token、窗口占用率、历史峰值、会话级命中率 |
+| 全局 | 累计缓存命中率、累计调用 / 轮次 / 会话数、总 token 与输出 token |
+| 滚动窗口 | 最近 20 次调用的命中率，反映「当前这一波」的表现 |
+| 每一轮 | 一条用户消息触发的全部模型调用聚合成一轮，单独算命中率 |
+| 明细 | 时间、会话、模型、输入 / 缓存 / 输出、命中率、上下文变化 |
 
 * **真实值优先**：provider 回传 usage 就用真实值
 * **估算有标记**：没有 usage 时降级为本地估算，并在明细里打上「估算」标签
@@ -80,7 +80,7 @@ WebUI → 插件 → **上下文与缓存观测** → 「观测面板」。
 **占用率** = `上下文 ÷ 模型窗口`。窗口解析不出来时显示 `—`，不会假装一个百分比。
 
 很多模型的别名在 AstrBot 内置元数据和 provider 配置里都没填窗口，这时在插件
-配置的 **模型上下文窗口**（`model\_context\_limits`）里手填，每行一条，如：
+配置的 **模型上下文窗口**（`model_context_limits`）里手填，每行一条，如：
 
 ```
 deepseek-flash:1048576
@@ -98,19 +98,19 @@ glm-4.6v-flash:65536
 
 显示上下文相对同一会话上一条记录的增减，并标出缓存中断的原因：
 
-|标记|含义|
-|-|-|
-|已压缩|上下文大幅回落，缓存前缀被重写|
-|缓存过期|上下文基本没变，却读不到缓存|
-|换模型|换了模型，缓存不通用|
-|尾部截断|回落了但缓存仍命中，属正常抖动|
+| 标记 | 含义 |
+| - | - |
+| 已压缩 | 上下文大幅回落，缓存前缀被重写 |
+| 缓存过期 | 上下文基本没变，却读不到缓存 |
+| 换模型 | 换了模型，缓存不通用 |
+| 尾部截断 | 回落了但缓存仍命中，属正常抖动 |
 
 命中率从 99% 掉到 5% 时，这一列能分辨是「压缩造成」还是「过期造成」。
 
 ### 不做缓存的模型
 
 有些模型结构上不支持 prompt cache，命中率恒为 0%，属设计如此。把它们填进
-**不做缓存的模型**（`no\_cache\_models`）即可：
+**不做缓存的模型**（`no_cache_models`）即可：
 
 * 不计入命中率分母，不会拉低整体命中率
 * 明细里显示「不计缓存」而不是标红的 `0.0%`
@@ -122,8 +122,8 @@ glm-4.6v-flash:65536
 ### 回填
 
 面板顶栏的 **回填** 按钮（指令 `/ctx backfill`）会从 AstrBot 自己的请求账本
-`chat\_request\_stats` 重新拉取最近的调用记录并重建统计，每个会话各保留最近
-30 条（配置项 `backfill\_per\_session`）。
+`chat_request_stats` 重新拉取最近的调用记录并重建统计，每个会话各保留最近
+30 条（配置项 `backfill_per_session`）。
 
 适合这些情况：升级后想按新口径修正历史、数据看着不对劲想用权威账本覆盖一次。
 
@@ -135,15 +135,15 @@ glm-4.6v-flash:65536
 
 ### 指令
 
-|指令|说明|
-|-|-|
-|`/ctx`|当前会话 + 全局摘要|
-|`/ctx top \[N]`|按上下文长度排行的会话，默认 10|
-|`/ctx turn`|最近几轮的缓存命中率|
-|`/ctx backfill`|从账本重新拉取最近记录|
-|`/ctx panel`|面板地址提示|
-|`/ctx reset`|清空统计|
-|`/ctx help`|帮助|
+| 指令 | 说明 |
+| - | - |
+| `/ctx` | 当前会话 + 全局摘要 |
+| `/ctx top [N]` | 按上下文长度排行的会话，默认 10 |
+| `/ctx turn` | 最近几轮的缓存命中率 |
+| `/ctx backfill` | 从账本重新拉取最近记录 |
+| `/ctx panel` | 面板地址提示 |
+| `/ctx reset` | 清空统计 |
+| `/ctx help` | 帮助 |
 
 `/ctx` 输出示例：
 
@@ -161,30 +161,30 @@ glm-4.6v-flash:65536
 
 ## 配置项
 
-|键|默认|说明|
-|-|-|-|
-|`enabled`|`true`|关闭后不再记录|
-|`persist`|`true`|重启后保留统计|
-|`save\_interval\_seconds`|`120`|定时落盘间隔|
-|`max\_records`|`2000`|保留的调用记录条数|
-|`max\_turns`|`500`|保留的轮次聚合条数|
-|`max\_sessions`|`500`|保留的会话数|
-|`series\_points`|`240`|折线图点数|
-|`low\_hit\_rate`|`0.3`|低于该命中率标红|
-|`high\_usage`|`0.85`|高于该占用率标红|
-|`no\_cache\_models`|`\[]`|结构上不做缓存的模型|
-|`model\_context\_limits`|`""`|模型名 → 窗口大小|
-|`backfill\_per\_session`|`30`|回填时每个会话保留的条数|
-|`ledger\_sync\_seconds`|`20`|账本同步间隔|
-|`fallback\_max\_context\_tokens`|`0`|兜底窗口；0 = 不推算|
+| 键 | 默认 | 说明 |
+| - | - | - |
+| `enabled` | `true` | 关闭后不再记录 |
+| `persist` | `true` | 重启后保留统计 |
+| `save_interval_seconds` | `120` | 定时落盘间隔 |
+| `max_records` | `2000` | 保留的调用记录条数 |
+| `max_turns` | `500` | 保留的轮次聚合条数 |
+| `max_sessions` | `500` | 保留的会话数 |
+| `series_points` | `240` | 折线图点数 |
+| `low_hit_rate` | `0.3` | 低于该命中率标红 |
+| `high_usage` | `0.85` | 高于该占用率标红 |
+| `no_cache_models` | `[]` | 结构上不做缓存的模型 |
+| `model_context_limits` | `""` | 模型名 → 窗口大小 |
+| `backfill_per_session` | `30` | 回填时每个会话保留的条数 |
+| `ledger_sync_seconds` | `20` | 账本同步间隔 |
+| `fallback_max_context_tokens` | `0` | 兜底窗口；0 = 不推算 |
 
 ## 统计口径
 
-**命中率** = `input\_cached ÷ (input\_other + input\_cached)`
+**命中率** = `input_cached ÷ (input_other + input_cached)`
 
 只看输入侧，输出 token 不参与缓存命中计算。
 
-**上下文长度** = `input\_other + input\_cached`，即这次请求真正送进模型的输入
+**上下文长度** = `input_other + input_cached`，即这次请求真正送进模型的输入
 token 数（含命中缓存的部分）。
 
 **轮次** = 同一条用户消息触发的所有模型调用。Agent 的 tool loop 里一轮可能
@@ -192,8 +192,8 @@ token 数（含命中缓存的部分）。
 
 ### 数据来源
 
-钩子 `on\_llm\_response` 只在最终回复时触发，agent tool loop 的中间步骤不会
-触发。因此插件除钩子外还会读取 AstrBot 自己的请求账本 `chat\_request\_stats`，
+钩子 `on_llm_response` 只在最终回复时触发，agent tool loop 的中间步骤不会
+触发。因此插件除钩子外还会读取 AstrBot 自己的请求账本 `chat_request_stats`，
 把漏掉的请求补齐：
 
 * 以**只读**方式打开数据库，不写、不加锁、不改 schema
@@ -205,16 +205,16 @@ token 数（含命中缓存的部分）。
 
 按优先级：
 
-1. provider 配置里的 `max\_context\_tokens`
+1. provider 配置里的 `max_context_tokens`
 2. AstrBot 内置模型元数据（models.dev）里的 `limit.context`
-3. 插件配置的 `fallback\_max\_context\_tokens`
+3. 插件配置的 `fallback_max_context_tokens`
 
 三者都拿不到时，面板只显示上下文绝对值，占用率显示 `—`。
 
 ## 数据文件
 
 ```
-<AstrBot 数据目录>/plugin\_data/astrbot\_plugin\_context\_usage/state.json
+<AstrBot 数据目录>/plugin_data/astrbot_plugin_context_usage/state.json
 ```
 
 内容只有聚合数字和最近 N 条记录，不含消息正文和提示词内容。
@@ -222,7 +222,7 @@ token 数（含命中缓存的部分）。
 
 ## 兼容性
 
-* AstrBot `>= 4.5.7`（`on\_llm\_request` / `on\_llm\_response` 钩子、插件视图）
+* AstrBot `>= 4.5.7`（`on_llm_request` / `on_llm_response` 钩子、插件视图）
 * Python 3.10+
 * 无第三方依赖
 
@@ -234,15 +234,15 @@ token 数（含命中缓存的部分）。
 ## 项目结构
 
 ```
-astrbot\_plugin\_context\_usage/
-├── \_\_init\_\_.py
+astrbot_plugin_context_usage/
+├── __init__.py
 ├── main.py              # 插件本体：两个钩子、/ctx 指令
 ├── monitor.py           # 统计核心（纯标准库）
 ├── payloads.py          # 响应体构造
 ├── api.py               # 面板后端 HTTP 层
 ├── ledger.py            # AstrBot 请求账本（只读）
 ├── metadata.yaml
-├── \_conf\_schema.json
+├── _conf_schema.json
 ├── views/context-usage/ # 面板视图：index.html / app.js / style.css
 ├── docs/API.md          # 接口契约
 ├── dev/                 # 本地联调：mock 服务、假数据、前端检查
@@ -257,7 +257,7 @@ astrbot\_plugin\_context\_usage/
 一条命令跑完全部测试：
 
 ```bash
-python tests/run\_all.py
+python tests/run_all.py
 ```
 
 会自动挑一个能 import astrbot 的解释器和 node，找不到时只跑能跑的部分并
@@ -267,34 +267,34 @@ python tests/run\_all.py
 
 ```bash
 # 纯逻辑单测（不需要 AstrBot）
-python tests/test\_monitor.py
-python tests/test\_payloads.py
-python tests/test\_ledger.py
-python tests/test\_cache\_break.py
-python tests/test\_filters.py
+python tests/test_monitor.py
+python tests/test_payloads.py
+python tests/test_ledger.py
+python tests/test_cache_break.py
+python tests/test_filters.py
 
 # 钩子层 / 接口层集成测试（需要能 import astrbot）
-python tests/test\_hooks.py
-python tests/test\_api.py
+python tests/test_hooks.py
+python tests/test_api.py
 
 # 插件包结构 + AstrBot 加载器校验
-python tests/test\_package.py
+python tests/test_package.py
 
 # 前端检查（需要 node）
-node dev/check\_frontend.mjs        # DOM 接线、契约字段、禁用项
-node dev/check\_theme\_layout.mjs    # 暗色 / 响应式 / 无障碍
-node dev/test\_frontend.mjs         # 在 Node DOM harness 里真实执行 app.js
+node dev/check_frontend.mjs        # DOM 接线、契约字段、禁用项
+node dev/check_theme_layout.mjs    # 暗色 / 响应式 / 无障碍
+node dev/test_frontend.mjs         # 在 Node DOM harness 里真实执行 app.js
 ```
 
 本地联调（假数据 + 真接口 + 视图托管，不需要启动 AstrBot）：
 
 ```bash
-python dev/mock\_server.py
+python dev/mock_server.py
 # 打开 http://127.0.0.1:8765/views/context-usage/index.html
 ```
 
 `monitor.py` 与 `payloads.py` 不 import astrbot，因此统计与序列化逻辑可以脱离
-运行环境测试；`dev/mock\_server.py` 也因此能直接复用真接口逻辑。
+运行环境测试；`dev/mock_server.py` 也因此能直接复用真接口逻辑。
 
 ## License
 
