@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# AstrBot 运行时会按 cwd 就地创建 data/，落进插件目录的话与插件无关
+data/
+*.log
+
+# 测试临时产物
+tests/_tmp/
+tests/_state_*.json
+tests/_pkg_*.json
+tests/_ledger_*.db
+
+# 截图 / 临时产物
+_shots/
+_acl-reports/
+_pack_*/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

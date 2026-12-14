@@ -1,0 +1,1127 @@
+/* 上下文与缓存观测面板样式
+ *
+ * 配色一律走宿主注入的 CSS 变量（--astrbot-color-*），宿主切换暗色时
+ * 变量值会自动变，页面不需要判断 isDark。变量缺失时用 :root 兜底值，
+ * 保证脱离宿主（本地 mock、直接打开）也能看。
+ */
+
+:root {
+  --cu-primary: var(--astrbot-color-primary, #3c96ca);
+  --cu-secondary: var(--astrbot-color-secondary, #2f86bd);
+  --cu-text: var(--astrbot-color-text, #1b1c1d);
+  --cu-muted: var(--astrbot-color-text-secondary, rgba(0, 0, 0, 0.66));
+  --cu-bg: var(--astrbot-color-background, #ffffff);
+  --cu-surface: var(--astrbot-color-surface, #ffffff);
+  --cu-border: var(--astrbot-color-border, #d0d0d0);
+  --cu-error: var(--astrbot-color-error, #f44336);
+
+  --cu-on-primary: var(--astrbot-color-on-primary, #ffffff);
+  --cu-ok: #2e9e6b;
+  --cu-warn: #d98324;
+  --cu-radius: 12px;
+  --cu-radius-sm: 8px;
+  --cu-gap: 14px;
+
+  --cu-fade: color-mix(in srgb, var(--cu-border) 45%, transparent);
+  --cu-hover: color-mix(in srgb, var(--cu-primary) 8%, transparent);
+  --cu-primary-soft: color-mix(in srgb, var(--cu-primary) 14%, transparent);
+  --cu-error-soft: color-mix(in srgb, var(--cu-error) 12%, transparent);
+  --cu-ok-soft: color-mix(in srgb, var(--cu-ok) 13%, transparent);
+  --cu-warn-soft: color-mix(in srgb, var(--cu-warn) 13%, transparent);
+  /* 叠加层：遮罩与浮层投影在明暗两套配色下都要压得住内容 */
+  --cu-scrim: color-mix(in srgb, var(--cu-text) 42%, transparent);
+  --cu-shadow: 0 6px 22px color-mix(in srgb, var(--cu-text) 16%, transparent);
+  --cu-shadow-lg: 0 18px 48px color-mix(in srgb, var(--cu-text) 26%, transparent);
+
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--cu-text);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px 18px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cu-gap);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ 顶栏 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.logo {
+  font-size: 26px;
+  line-height: 1;
+  flex: none;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+}
+
+.brand .sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--cu-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn,
+.select {
+  appearance: none;
+  border: 1px solid var(--cu-border);
+  background: var(--cu-surface);
+  color: var(--cu-text);
+  border-radius: var(--cu-radius-sm);
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease,
+    transform 0.05s ease;
+}
+
+.select {
+  padding-right: 26px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.btn:hover,
+.select:hover {
+  border-color: var(--cu-primary);
+  color: var(--cu-primary);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn.danger:hover {
+  border-color: var(--cu-error);
+  color: var(--cu-error);
+}
+
+.btn.danger.solid {
+  background: var(--cu-error);
+  border-color: var(--cu-error);
+  color: var(--cu-on-primary);
+}
+
+.btn.danger.solid:hover {
+  opacity: 0.9;
+  color: var(--cu-on-primary);
+}
+
+.btn:focus-visible,
+.select:focus-visible,
+.icon-btn:focus-visible,
+.chip-x:focus-visible {
+  outline: 2px solid var(--cu-primary);
+  outline-offset: 2px;
+}
+
+.switch,
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--cu-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.switch input,
+.check input {
+  accent-color: var(--cu-primary);
+  margin: 0;
+}
+
+.icon-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+.icon-btn:hover {
+  opacity: 1;
+  background: var(--cu-fade);
+}
+
+/* ------------------------------------------------------------ 横幅 */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--cu-error);
+  background: var(--cu-error-soft);
+  border-radius: var(--cu-radius-sm);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ 空态 */
+.empty-hero {
+  border: 1px dashed var(--cu-border);
+  border-radius: var(--cu-radius);
+  padding: 40px 24px;
+  text-align: center;
+  background: var(--cu-surface);
+}
+
+.empty-icon {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.empty-hero h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 640;
+}
+
+.empty-hero p {
+  margin: 6px auto;
+  max-width: 520px;
+  font-size: 13px;
+  color: var(--cu-muted);
+}
+
+/* ------------------------------------------------------------ KPI */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.kpi {
+  background: var(--cu-surface);
+  border: 1px solid var(--cu-border);
+  border-radius: var(--cu-radius);
+  padding: 13px 15px;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.kpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--cu-border);
+}
+
+.kpi.ok::before {
+  background: var(--cu-ok);
+}
+
+.kpi.warn::before {
+  background: var(--cu-warn);
+}
+
+.kpi.bad::before {
+  background: var(--cu-error);
+}
+
+.kpi-label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cu-muted);
+  letter-spacing: 0.3px;
+}
+
+.kpi-value {
+  margin: 6px 0 3px;
+  font-size: 22px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi-foot {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--cu-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ 面板 */
+.panel {
+  background: var(--cu-surface);
+  border: 1px solid var(--cu-border);
+  border-radius: var(--cu-radius);
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+.panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.muted {
+  color: var(--cu-muted);
+}
+
+.hint {
+  font-size: 11.5px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+  background: var(--cu-primary-soft);
+  border: 1px solid var(--cu-primary);
+  font-size: 11.5px;
+  max-width: 320px;
+}
+
+#chart-scope-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-x {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 11px;
+  border-radius: 999px;
+  opacity: 0.75;
+}
+
+.chip-x:hover {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ 图例 */
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--cu-muted);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.swatch.hit {
+  background: var(--cu-primary);
+}
+
+.swatch.ctx {
+  background: var(--cu-secondary);
+}
+
+.swatch.dash {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--cu-error) 0 4px,
+    transparent 4px 7px
+  );
+}
+
+.swatch.est {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px dashed var(--cu-warn);
+}
+
+/* 不计缓存：小灰点，与画布上那些「不参与命中率」的点一致 */
+.swatch.nocache {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cu-muted);
+  opacity: 0.55;
+}
+
+/* 压缩点：图上那道断崖，用竖虚线 + 三角标记，与低命中阈值线区分开 */
+.swatch.compress {
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+  background: transparent;
+  border-left: 2px dashed var(--cu-warn);
+  border-top: 0;
+}
+
+/* 图表粒度切换：按调用 / 按轮次 */
+.grain-switch {
+  display: inline-flex;
+  border: 1px solid var(--cu-border);
+  border-radius: 6px;
+  overflow: hidden;
+  flex: none;
+}
+
+.grain-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--cu-muted);
+  font-size: 11.5px;
+  line-height: 1;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.grain-btn + .grain-btn {
+  border-left: 1px solid var(--cu-border);
+}
+
+.grain-btn:hover {
+  color: var(--cu-text);
+  background: var(--cu-fade);
+}
+
+.grain-btn.active {
+  background: var(--cu-primary);
+  color: var(--cu-on-primary);
+  font-weight: 620;
+}
+
+.grain-btn:focus-visible {
+  outline: 2px solid var(--cu-primary);
+  outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------ 会话筛选 */
+.filter-panel {
+  padding: 12px 16px;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.filter-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.filter-icon {
+  font-size: 18px;
+  line-height: 1;
+  flex: none;
+  opacity: 0.85;
+}
+
+.filter-label h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 640;
+}
+
+.filter-label p {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scope-select {
+  min-width: 240px;
+  max-width: 100%;
+}
+
+.model-select {
+  min-width: 200px;
+  max-width: 100%;
+}
+
+/* 下拉框前的字段名。原来用 .sr-only 藏起来，但并排两个下拉框时
+   必须能一眼看出哪个是会话、哪个是模型，所以改成可见的小标签。 */
+.field-tag {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--cu-muted);
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+.filter-summary {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cu-fade);
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.filter-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.filter-stat > span:first-child {
+  color: var(--cu-muted);
+  font-size: 11.5px;
+}
+
+.filter-stat > strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 640;
+}
+
+.filter-stat.low > strong {
+  color: var(--cu-error);
+}
+
+.filter-stat.good > strong {
+  color: var(--cu-ok);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.field-inline {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .scope-select,
+  .model-select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .filter-controls {
+    width: 100%;
+  }
+
+  .field-inline {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* 面板内的说明句：用来区分两个表格各自的职责 */
+.panel-note {
+  margin: -4px 0 8px;
+  font-size: 11.5px;
+  color: var(--cu-muted);
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ 分页 */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cu-fade);
+  font-size: 11.5px;
+  color: var(--cu-muted);
+}
+
+.pager-info {
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pager-btn {
+  min-width: 30px;
+  padding: 3px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pager-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pager-btn:disabled:hover {
+  border-color: var(--cu-border);
+  color: var(--cu-text);
+}
+
+.pager-page {
+  min-width: 54px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--cu-text);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ 图表 */
+.chart-wrap {
+  position: relative;
+  min-height: 240px;
+}
+
+#chart {
+  width: 100%;
+  height: 240px;
+  display: block;
+  cursor: crosshair;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  min-width: 170px;
+  padding: 8px 10px;
+  border-radius: var(--cu-radius-sm);
+  border: 1px solid var(--cu-border);
+  background: var(--cu-surface);
+  box-shadow: var(--cu-shadow);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.chart-tip .tip-time {
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.chart-tip .tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.chart-tip .tip-row span:last-child {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.chart-tip .tip-note {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--cu-fade);
+  color: var(--cu-warn);
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  color: var(--cu-muted);
+}
+
+/* ------------------------------------------------------------ 表格 */
+.table-wrap {
+  max-height: 400px;
+  overflow: auto;
+  border-radius: var(--cu-radius-sm);
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--cu-surface);
+  text-align: left;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--cu-muted);
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--cu-border);
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--cu-fade);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr.clickable {
+  cursor: pointer;
+}
+
+.table tbody tr.clickable:hover {
+  background: var(--cu-hover);
+}
+
+.table tbody tr.active {
+  background: var(--cu-primary-soft);
+}
+
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.table .clip {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table .low {
+  color: var(--cu-error);
+  font-weight: 600;
+}
+
+.table .good {
+  color: var(--cu-ok);
+  font-weight: 600;
+}
+
+.table .empty-cell {
+  text-align: center;
+  color: var(--cu-muted);
+  padding: 26px 8px;
+}
+
+/* 占用率条 */
+.usage {
+  position: relative;
+  height: 16px;
+  min-width: 92px;
+  border-radius: 8px;
+  background: var(--cu-fade);
+  overflow: hidden;
+}
+
+.usage > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--cu-primary);
+  border-radius: 8px;
+  transition: width 0.35s ease;
+}
+
+.usage.warm > i {
+  background: var(--cu-warn);
+}
+
+.usage.hot > i {
+  background: var(--cu-error);
+}
+
+/* 峰值已超出配置的窗口：窗口被配小了，占用率不准。
+   用斜纹填充区分「真的满了」和「压根算错」。 */
+.usage.over {
+  outline: 1px dashed var(--cu-error);
+  outline-offset: 1px;
+}
+
+.usage.over > i {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--cu-error) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.usage > em {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cu-text);
+}
+
+.usage.unknown {
+  background: transparent;
+  border: 1px dashed var(--cu-border);
+}
+
+.usage.unknown > em {
+  color: var(--cu-muted);
+}
+
+/* 估算角标 */
+.tag-est {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px dashed var(--cu-warn);
+  color: var(--cu-warn);
+  line-height: 15px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tag-est::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cu-warn);
+}
+
+/* 「不计缓存」角标：该模型结构上不做 prompt cache，不是故障，所以用中性色 */
+.tag-nocache {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--cu-border);
+  color: var(--cu-muted);
+  line-height: 15px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tag-nocache::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cu-muted);
+  opacity: 0.6;
+}
+
+/* 「变化」列：上下文相对上一条的增减数值 */
+.delta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「已压缩」角标：缓存前缀被重写，命中率崩掉是这个原因。
+   用 warn 色而不是 error 色 —— 压缩是正常机制，不是故障，
+   但用户要能从这一列认出「这次低命中不该怪缓存」。 */
+.tag-compress,
+.tag-cold,
+.tag-trunc {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 4px;
+  line-height: 15px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tag-compress {
+  border: 1px solid var(--cu-warn);
+  color: var(--cu-warn);
+}
+
+/* 「缓存过期」：只有这种能靠保活救回来，用 primary 色做正向提示 */
+.tag-cold {
+  border: 1px dashed var(--cu-primary);
+  color: var(--cu-primary);
+}
+
+/* 「尾部截断」：回落了但缓存仍命中，属正常抖动，压成中性色别抢视线 */
+.tag-trunc {
+  border: 1px solid var(--cu-border);
+  color: var(--cu-muted);
+}
+
+.tag-step {
+  display: inline-block;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--cu-border);
+  color: var(--cu-muted);
+  line-height: 15px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+/* ------------------------------------------------------------ 页脚 */
+.foot {
+  font-size: 11.5px;
+  color: var(--cu-muted);
+  text-align: center;
+  padding-top: 4px;
+}
+
+/* ------------------------------------------------------------ 弹层 */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--cu-scrim);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--cu-surface);
+  border: 1px solid var(--cu-border);
+  border-radius: var(--cu-radius);
+  padding: 20px 22px;
+  box-shadow: var(--cu-shadow-lg);
+}
+
+.modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 640;
+}
+
+.modal-card p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* ------------------------------------------------------------ Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: color-mix(in srgb, var(--cu-text) 88%, transparent);
+  color: var(--cu-bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  max-width: 78vw;
+  text-align: center;
+  box-shadow: var(--cu-shadow);
+}
+
+.toast.err {
+  background: var(--cu-error);
+  color: var(--cu-on-primary);
+}
+
+/* ------------------------------------------------------------ 滚动条 */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--cu-border) 90%, transparent);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cu-border);
+}
+
+/* ------------------------------------------------------------ 响应式 */
+@media (max-width: 640px) {
+  .app {
+    padding: 14px 12px 36px;
+  }
+
+  .kpi-value {
+    font-size: 19px;
+  }
+
+  #chart {
+    height: 200px;
+  }
+
+  .chart-wrap {
+    min-height: 200px;
+  }
+
+  .table .clip {
+    max-width: 150px;
+  }
+
+  .actions {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

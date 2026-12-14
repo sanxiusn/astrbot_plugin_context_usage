@@ -1,0 +1,1 @@
+{"plugin": "astrbot_plugin_context_usage", "version": "1.0.0", "persist": true, "enabled": true, "thresholds": {"low_hit_rate": 0.3, "high_usage": 0.85}, "capacity": {"max_records": 540, "max_turns": 500, "max_sessions": 500, "series_points": 240}, "counts": {"calls": 174, "turns": 90, "sessions": 7}, "generated_at": 1797004892.6544964}

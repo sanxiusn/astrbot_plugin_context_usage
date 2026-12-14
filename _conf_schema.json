@@ -1,0 +1,139 @@
+{
+  "enabled": {
+    "description": "启用统计",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭后钩子直接返回，不再记录任何数据，已记录的历史保留。"
+  },
+  "persist": {
+    "description": "重启后保留统计",
+    "type": "bool",
+    "default": true,
+    "hint": "统计写入插件数据目录的 state.json，AstrBot 重启后继续累计。"
+  },
+  "save_interval_seconds": {
+    "description": "落盘间隔（秒）",
+    "type": "int",
+    "default": 120,
+    "hint": "定时把统计写入磁盘的间隔，10~3600。插件卸载/重载时也会强制落盘一次。",
+    "slider": {
+      "min": 10,
+      "max": 1800,
+      "step": 10
+    }
+  },
+  "ledger_sync_seconds": {
+    "description": "账本同步间隔（秒）",
+    "type": "int",
+    "default": 20,
+    "hint": "AstrBot 的 on_llm_response 钩子只在最终回复时触发，agent 调用工具时中间那几次请求不会被触发，导致漏记、命中率虚高。插件会定时读取 AstrBot 自己的请求账本（chat_request_stats）把这些请求补齐，并与钩子记录去重。0 表示关闭同步（不推荐）。",
+    "slider": {
+      "min": 5,
+      "max": 300,
+      "step": 5
+    }
+  },
+  "backfill_per_session": {
+    "description": "回填时每个会话保留多少条",
+    "type": "int",
+    "default": 30,
+    "hint": "「回填」从账本重建记录时，每个会话各保留最近多少条明细。按会话配额取而不是总共取 N 条 —— 总共取会让活跃会话挤掉其他会话的全部记录，回填完只剩一两个会话有数据、其余点开是空的，面板很乱。1~2000。",
+    "slider": {
+      "min": 1,
+      "max": 200,
+      "step": 1
+    }
+  },
+  "max_records": {
+    "description": "保留的调用记录条数",
+    "type": "int",
+    "default": 2000,
+    "hint": "面板明细与折线都取自这里，越大占内存越多。100~100000。",
+    "slider": {
+      "min": 100,
+      "max": 20000,
+      "step": 100
+    }
+  },
+  "max_turns": {
+    "description": "保留的轮次聚合条数",
+    "type": "int",
+    "default": 500,
+    "hint": "一轮 = 一条用户消息触发的全部模型调用。50~20000。",
+    "slider": {
+      "min": 50,
+      "max": 5000,
+      "step": 50
+    }
+  },
+  "max_sessions": {
+    "description": "保留的会话数",
+    "type": "int",
+    "default": 500,
+    "hint": "超出后按最久未活跃淘汰。20~20000。",
+    "slider": {
+      "min": 20,
+      "max": 5000,
+      "step": 20
+    }
+  },
+  "series_points": {
+    "description": "折线图点数",
+    "type": "int",
+    "default": 240,
+    "hint": "面板折线图取最近多少次调用。30~2000。",
+    "slider": {
+      "min": 30,
+      "max": 1000,
+      "step": 10
+    }
+  },
+  "low_hit_rate": {
+    "description": "低命中率预警阈值",
+    "type": "float",
+    "default": 0.3,
+    "hint": "面板上低于该值的会话会被标红，0~1。",
+    "slider": {
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    }
+  },
+  "high_usage": {
+    "description": "高占用预警阈值",
+    "type": "float",
+    "default": 0.85,
+    "hint": "上下文占用率高于该值时面板标红，提醒快触发压缩了。0~1。",
+    "slider": {
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    }
+  },
+  "no_cache_models": {
+    "description": "不做缓存的模型",
+    "type": "list",
+    "default": [],
+    "hint": "这些模型结构上就不支持 prompt cache（免费模型、纯视觉模型），命中率恒为 0 是设计如此、不是故障。列进来之后它们的调用不再计入命中率分母，面板也不会标红 0.0%，只在明细里标「不计缓存」；token 用量仍照常计入合计。填模型名（片段匹配即可，如 glm-4.6v-flash）。",
+    "items": {
+      "type": "string"
+    }
+  },
+  "model_context_limits": {
+    "description": "模型上下文窗口（手动指定）",
+    "type": "text",
+    "default": "",
+    "hint": "AstrBot 内置模型元数据里没有的模型（很多国内网关的别名，如 deepseek-flash），解析不出窗口大小，占用率会显示「—」、进度条全空。在这里手填即可，每行一条，格式「模型名:窗口大小」，例如：\ndeepseek-flash:131072\nglm-4.6v-flash:65536\n也支持 JSON：{\"deepseek-flash\": 131072}。模型名支持子串匹配、大小写无关。"
+  },
+  "fallback_max_context_tokens": {
+    "description": "兜底上下文窗口",
+    "type": "int",
+    "default": 0,
+    "hint": "provider 没配 max_context_tokens、模型也不在内置元数据里时，用这个值算占用率。0 表示不推算（只显示绝对值）。",
+    "slider": {
+      "min": 0,
+      "max": 1000000,
+      "step": 1000
+    }
+  }
+}

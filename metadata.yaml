@@ -1,0 +1,42 @@
+name: astrbot_plugin_context_usage
+display_name: 上下文与缓存观测
+short_desc: 实时查看每个会话的上下文长度、整体与每轮缓存命中率
+desc: |
+  想弄清「到底是谁把上下文吃满了」「缓存到底有没有命中」，装这个就够。
+
+  它挂在 AstrBot 的 LLM 请求 / 响应钩子上，把每次模型调用真实返回的 token
+  用量（input / cached / output）记下来，并按会话、按轮次、按全局三个维度聚合。
+
+  看得见的东西：
+    - 每个会话当前的上下文长度、上下文窗口占用率（带进度条）、历史峰值
+    - 全局缓存命中率（命中缓存 token ÷ 全部输入 token）
+    - 最近 N 次调用的滚动命中率，用来判断「刚才这一波」的缓存表现
+    - 每一轮对话（一条用户消息触发的全部模型调用）的命中率
+    - 最近调用明细：时间、会话、模型、输入 / 缓存 / 输出 token、上下文变化
+
+  数据来源优先使用 provider 回传的真实 usage；provider 不回 usage 时（部分
+  第三方网关、自建接口）自动降级为本地估算，并在记录上标注「估算」。
+
+  自带 WebUI 可视化面板：插件详情页打开「观测面板」，可以看到上下文排行、
+  命中率折线、调用明细，支持自动刷新与一键回填。
+
+  统计数据默认落在插件数据目录（data/plugin_data/astrbot_plugin_context_usage），
+  重启后继续累积，可关闭。
+
+  指令：/ctx、/ctx top [N]、/ctx turn、/ctx panel、/ctx reset
+author: sanxiusn
+version: 1.0.0
+repo: https://github.com/sanxiusn/astrbot_plugin_context_usage
+astrbot_version: ">=4.5.7"
+tags:
+  - 观测
+  - 上下文
+  - 缓存
+  - token
+  - 性能
+  - 面板
+views:
+  - name: context-usage
+    target: plugin_page
+    title: 观测面板
+    description: 实时上下文长度、全局与每轮缓存命中率

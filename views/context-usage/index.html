@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>上下文与缓存观测</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- 顶栏 -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">📊</span>
+          <div class="brand-text">
+            <h1>上下文与缓存观测</h1>
+            <p class="sub" id="headline">正在连接…</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <label class="switch" title="定时自动拉取最新统计">
+            <input type="checkbox" id="auto" checked />
+            <span>自动刷新</span>
+          </label>
+          <select id="interval" class="select" title="自动刷新间隔" aria-label="自动刷新间隔">
+            <option value="2000">2 秒</option>
+            <option value="3000" selected>3 秒</option>
+            <option value="5000">5 秒</option>
+            <option value="10000">10 秒</option>
+            <option value="30000">30 秒</option>
+          </select>
+          <button class="btn" id="btn-refresh" title="立即拉取一次">刷新</button>
+          <button class="btn" id="btn-backfill" title="从 AstrBot 请求账本重新拉取最近记录，修正历史缺口">回填</button>
+          <button class="btn" id="btn-export" title="导出调用记录为 CSV">导出</button>
+          <button class="btn danger" id="btn-reset" title="清空全部统计">清空</button>
+        </div>
+      </header>
+
+      <!-- 错误横幅 -->
+      <div class="banner" id="banner" hidden role="alert">
+        <span id="banner-text"></span>
+        <button class="icon-btn" id="banner-close" title="关闭提示" aria-label="关闭提示">✕</button>
+      </div>
+
+      <!-- 空数据引导 -->
+      <section class="empty-hero" id="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">🫧</div>
+        <h2>还没有任何模型调用</h2>
+        <p>
+          插件已经装好并在监听 LLM 请求。随便找个会话聊两句，这里就会开始出数据。
+        </p>
+        <p class="muted">
+          想先看看效果？面板左侧会话列表出现后，点击任意会话可以只看它的曲线。
+        </p>
+      </section>
+
+      <!-- 概览卡 -->
+      <section class="kpis" id="kpis" aria-label="关键指标"></section>
+
+      <!-- 会话筛选：单独一块，给会话命中率 / 上下文长度做筛选 -->
+      <section class="panel filter-panel" id="filter-panel">
+        <div class="filter-row">
+          <div class="filter-label">
+            <span class="filter-icon" aria-hidden="true">🔍</span>
+            <div>
+              <h2>筛选</h2>
+              <p class="muted">选定后，指标卡、趋势图与调用明细只统计筛选范围内的调用</p>
+            </div>
+          </div>
+          <div class="filter-controls">
+            <label class="field-inline">
+              <span class="field-tag">会话</span>
+              <select id="scope-select" class="select scope-select">
+                <option value="">全部会话</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span class="field-tag">模型</span>
+              <select id="model-select" class="select model-select">
+                <option value="">全部模型</option>
+              </select>
+            </label>
+            <button class="btn ghost" id="btn-scope-clear" title="清除全部筛选">清除</button>
+          </div>
+        </div>
+        <div class="filter-summary" id="filter-summary" hidden></div>
+      </section>
+
+      <!-- 趋势图 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2 id="chart-title">缓存命中率与上下文长度</h2>
+            <span class="chip" id="chart-scope" hidden>
+              <span id="chart-scope-text"></span>
+              <button class="chip-x" id="chart-scope-clear" title="清除筛选" aria-label="清除筛选">✕</button>
+            </span>
+          </div>
+          <div class="panel-tools">
+            <div class="grain-switch" role="group" aria-label="图表粒度">
+              <button class="grain-btn" id="grain-call" data-grain="call" aria-pressed="false"
+                      title="每一次模型请求画一个点，能看清单次构成">按调用</button>
+              <button class="grain-btn active" id="grain-turn" data-grain="turn" aria-pressed="true"
+                      title="每轮对话画一个点，把 tool loop 的小调用摊平，看整体趋势">按轮次</button>
+            </div>
+          </div>
+          <div class="legend" aria-label="图例">
+            <span class="legend-item"><i class="swatch hit"></i>命中率</span>
+            <span class="legend-item"><i class="swatch ctx"></i><span id="legend-ctx">上下文占比</span></span>
+            <span class="legend-item"><i class="swatch dash"></i>低命中阈值</span>
+            <span class="legend-item"><i class="swatch est"></i>估算值</span>
+            <span class="legend-item"><i class="swatch nocache"></i>不计缓存</span>
+            <span class="legend-item"><i class="swatch compress"></i>压缩点</span>
+          </div>
+        </div>
+        <p class="panel-note" id="grain-note">
+          按轮次：一轮对话一个点，命中率按该轮全部调用的 token 加权，调工具那几步的低命中不会单独扎针。
+        </p>
+        <div class="chart-wrap" id="chart-wrap">
+          <canvas id="chart" role="img" aria-label="缓存命中率与上下文长度趋势图"></canvas>
+          <div class="chart-tip" id="chart-tip" hidden></div>
+          <div class="chart-empty" id="chart-empty" hidden>数据不足，至少需要两次调用</div>
+        </div>
+      </section>
+
+      <!-- 会话排行 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>会话上下文排行</h2>
+            <span class="muted" id="sessions-count"></span>
+          </div>
+          <span class="muted hint">点击一行可只看该会话</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="session-table">
+            <thead>
+              <tr>
+                <th scope="col">会话</th>
+                <th scope="col" class="num">上下文</th>
+                <th scope="col">占用率</th>
+                <th scope="col" class="num">峰值</th>
+                <th scope="col" class="num">命中率</th>
+                <th scope="col" class="num">调用</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 明细 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <h2>逐次调用明细</h2>
+            <span class="muted" id="records-count"></span>
+          </div>
+          <div class="panel-tools">
+            <label class="check" title="只显示估算值的调用">
+              <input type="checkbox" id="only-estimated" />
+              <span>只看估算</span>
+            </label>
+          </div>
+        </div>
+        <p class="panel-note">
+          每一次模型请求一行。同一轮里 tool loop 会调多次，这里是拆开看的单次构成。
+        </p>
+        <div class="table-wrap">
+          <table class="table" id="record-table">
+            <thead>
+              <tr>
+                <th scope="col">时间</th>
+                <th scope="col">会话</th>
+                <th scope="col">模型</th>
+                <th scope="col" class="num" title="本轮里的第几次调用，从 1 开始">步</th>
+                <th scope="col" class="num" title="未命中缓存的输入 token">输入</th>
+                <th scope="col" class="num" title="命中缓存、按缓存价计费的输入 token">缓存</th>
+                <th scope="col" class="num">输出</th>
+                <th scope="col" class="num" title="缓存 ÷ 上下文">命中率</th>
+                <th scope="col" class="num" title="相对同一会话上一条的上下文增减。大幅回落通常是压缩（缓存前缀被重写）；没怎么变却读不到缓存则是过期">变化</th>
+                <th scope="col" class="num" title="这个对话到此刻的上下文长度：本次请求送进模型的输入 token 数（= 输入 + 缓存），右边灰色的是模型窗口">上下文</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pager" id="record-pager" hidden></div>
+      </section>
+
+      <footer class="foot" id="foot"></footer>
+    </div>
+
+    <!-- 清空确认 -->
+    <div class="modal" id="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <h2 id="modal-title">清空全部统计？</h2>
+        <p>
+          会话上下文、缓存命中率、轮次与调用明细都会被清除，<strong>无法恢复</strong>。
+        </p>
+        <p class="muted" id="modal-detail"></p>
+        <div class="modal-foot">
+          <button class="btn" id="modal-cancel">取消</button>
+          <button class="btn danger solid" id="modal-confirm">清空统计</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+    <script>
+      // bridge 由 AstrBot 宿主注入：新版全局名 AstrBotPluginView，旧版 AstrBotPluginPage。
+      // 视图脚本在文档解析完成后才执行，宿主注入的 SDK 一定先于它就绪；
+      // 这里仍然保留一个带上限的等待，避免极端时序下首屏拿不到 bridge。
+      window.__cuResolveBridge = function () {
+        return window.AstrBotPluginView || window.AstrBotPluginPage || null;
+      };
+    </script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
